@@ -1,0 +1,3 @@
+# Stage 07 — Delivery Tracking
+
+**Objective/problem:** explain per-destination outcomes and history. **Why:** operators need evidence rather than a boolean success. **Prerequisites:** Stage 06 delivery. **Tasks:** delivery and attempt schema, atomic state transitions, sanitized HTTP metadata, history retrieval. **Expected files:** delivery module, migrations, route and docs. **Concepts:** state machines, append-only evidence, redaction. **Tests:** status transitions, attempt numbering, concurrent update behavior, bounded response capture. **Acceptance:** every completed network attempt has a durable record and tenant-scoped history. **Done:** failure diagnosis is possible without storing secrets. **Next:** Stage 08 retry policy.

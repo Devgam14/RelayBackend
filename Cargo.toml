@@ -1,0 +1,23 @@
+[package]
+name = "relay"
+version = "0.1.0"
+edition = "2024"
+description = "Reliable event delivery infrastructure"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0.105"
+axum = "0.8"
+dotenvy = "0.15"
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "postgres"] }
+tokio = { version = "1", features = ["macros", "net", "signal", "rt-multi-thread"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
