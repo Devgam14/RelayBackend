@@ -1,5 +1,4 @@
-use relay::{config::Config, observability, startup, state::AppState};
-use sqlx::postgres::PgPoolOptions;
+use relay::{config::Config, database, observability, startup, state::AppState};
 use std::{error::Error, net::SocketAddr};
 use tokio::net::TcpListener;
 use tracing::info;
@@ -9,21 +8,30 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     dotenvy::dotenv().ok();
     observability::init_tracing();
 
-    //Getting db url
-    let db_url = std::env::var("DATABASE_URL").expect("Database url not set ");
-
-    // Setting up the pool
-    let pool_var = PgPoolOptions::new()
-        .max_connections(5)
-        .connect(&db_url)
-        .await?;
-
-    let state = AppState {
-        pool: pool_var,
-        database_url: db_url,
-    };
-
     let config = Config::from_env()?;
+    let pool = database::pool::create_pool(config.database_url.expose())
+        .await
+        .map_err(|error| {
+            format!(
+                "failed to connect to database: {}",
+                database::pool::describe_db_error(&error)
+            )
+        })?;
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .map_err(|error| match error {
+            sqlx::migrate::MigrateError::Execute(inner) => format!(
+                "failed to run database migrations: {}",
+                database::pool::describe_db_error(&inner)
+            ),
+            sqlx::migrate::MigrateError::Source(_) => {
+                "failed to read database migration files".to_owned()
+            }
+            _ => "failed to run database migrations".to_owned(),
+        })?;
+    let state = AppState { pool };
+
     let address = SocketAddr::from((config.host, config.port));
     let app = startup::router(state);
     let listener = TcpListener::bind(address).await?;

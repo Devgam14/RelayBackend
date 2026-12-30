@@ -49,6 +49,13 @@
 - **Alternatives:** Redis queue/cache from day one.
 - **Trade-offs:** later throughput/coordination may require a queue or cache; reassess in Stage 12 with measurements.
 
+## Unavailable-database policy
+- **Context:** Relay depends on PostgreSQL for durable storage and migrations, and must behave predictably both when starting up and when connectivity drops mid-run.
+- **Decision:** fail fast at startup before binding the HTTP listener; at runtime, return `503 Service Unavailable` from `GET /ready` while keeping `GET /health` returning `200 OK`.
+- **Reasoning:** refusing to bind against an unreachable or unmigrated database prevents serving traffic with broken persistence and lets supervisors retry cleanly. Once running, separating liveness (`/health`) from readiness (`/ready`) stops orchestrators from needlessly killing a live process during transient database blips while still pulling it out of ready rotation.
+- **Alternatives:** start degraded on startup failure and poll/migrate in the background.
+- **Trade-offs:** startup requires PostgreSQL to be reachable first; transient outages during startup trigger process restarts instead of serving `/ready` `503`.
+
 ## HTTP serialization and observability
 - **Context:** JSON APIs and diagnosable async operations.
 - **Decision:** Serde for serialization; `tracing` and `tracing-subscriber` for structured diagnostics.

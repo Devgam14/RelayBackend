@@ -5,21 +5,13 @@ use axum::{
 use relay::{startup, state::AppState};
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
+
 #[tokio::test]
 async fn health_route_returns_json_ok() {
-    //Getting db url
-    let db_url = std::env::var("DATABASE_URL").expect("Database url not set ");
-
-    // Setting up the pool
-    let pool_var = PgPoolOptions::new()
-        .max_connections(5)
-        .connect(&db_url)
-        .await
-        .expect("Pool not available test module health");
-    let state = AppState {
-        pool: pool_var,
-        database_url: db_url,
-    };
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgres://127.0.0.1:1/relay")
+        .expect("valid lazy postgres URL");
+    let state = AppState { pool };
 
     let response = startup::router(state)
         .oneshot(
